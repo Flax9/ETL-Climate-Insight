@@ -12,3 +12,4 @@ database:
   sqlite:
     file_name: "climate_data.sqlite"
     table_name: "fact_sampah_harian"
+    trend_table: "v_jakarta_trend_bulanan"

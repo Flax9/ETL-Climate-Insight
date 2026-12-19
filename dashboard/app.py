@@ -25,7 +25,7 @@ st.set_page_config(
 )
 
 BASE_DIR = Path(__file__).resolve().parents[1]  # .../ETL-Climate-Insight
-DEFAULT_DB_FILE = BASE_DIR / "data" / "v_jakarta_trend_bulanan.sqlite"
+DEFAULT_DB_FILE = BASE_DIR / "data" / "climate_data.sqlite"
 DEFAULT_DB_TABLE = "v_jakarta_trend_bulanan"
 
 
@@ -50,14 +50,16 @@ db_conf = CONFIG.get("database", {}).get("sqlite", {})
 DB_FILE = BASE_DIR / paths_conf.get("data_dir", "data") / db_conf.get(
     "file_name", DEFAULT_DB_FILE.name
 )
-DB_TABLE = db_conf.get("table_name", DEFAULT_DB_TABLE)
+# Dashboard membaca tabel agregat bulanan yang dibangun pipeline ETL,
+# bukan tabel fakta mentah (table_name).
+DB_TABLE = db_conf.get("trend_table", DEFAULT_DB_TABLE)
 
 
 # ============================================================
 # FUNGSI UTILITAS
 # ============================================================
 
-@st.cache_data(show_spinner="Memuat data dari SQLite...")
+@st.cache_data(ttl=300, show_spinner="Memuat data dari SQLite...")
 def load_data():
     """Load data dari SQLite dan lakukan normalisasi kolom dasar."""
     if not DB_FILE.exists():

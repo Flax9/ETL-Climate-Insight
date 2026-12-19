@@ -64,6 +64,7 @@ services:
     volumes:
       - ./dashboard:/app/dashboard
       - ./data:/app/data
+      - ./config:/app/config
 
 volumes:
   airflow_db:

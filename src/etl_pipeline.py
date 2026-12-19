@@ -5,7 +5,7 @@ import pandas as pd
 import yaml
 
 from src.agregasi import process_waste_data
-from db.manager import load_to_database, create_table_if_not_exists
+from db.manager import build_monthly_trend, create_table_if_not_exists, load_to_database
 
 BASE_DIR = Path(__file__).resolve().parent.parent  
 CONFIG_PATH = BASE_DIR / "config" / "config.yaml"
@@ -20,6 +20,7 @@ RAW_DIR = BASE_DIR / PATHS["raw_data_dir"]
 FILE_JAKARTA = RAW_DIR / PATHS["jakarta_csv"]
 FILE_KLHK = RAW_DIR / PATHS["klhk_csv"]
 TABLE_NAME = DB_CONF["table_name"]
+AGGREGATED_CSV = BASE_DIR / PATHS["data_dir"] / PATHS["aggregated_csv"]
 
 
 def run_pipeline_jakarta():
@@ -77,5 +78,11 @@ if __name__ == "__main__":
         
         run_pipeline_jakarta()
         run_pipeline_klhk()
+
+        print("\n--- AGREGASI BULANAN UNTUK DASHBOARD ---")
+        try:
+            build_monthly_trend(source="DKI Jakarta", csv_path=AGGREGATED_CSV)
+        except Exception as e:
+            print(f"Error agregasi bulanan: {e}")
 
     print("\n=== SEMUA PROSES SELESAI ===")
