@@ -1,4 +1,28 @@
-# ETL Climate Insight 🌍
+# Jakarta Waste Insight (ETL-Climate-Insight) 🗑️
+
+> Nama repo `ETL-Climate-Insight` adalah nama historis. Proyek ini memproses **data sampah** DKI Jakarta dan KLHK - SIPSN, bukan data iklim.
+
+![Arsitektur sistem](docs/architecture.png)
+
+## ⚡ Jalankan di GitHub Codespaces
+
+Klik **Code → Codespaces → Create codespace on main**. Container dev (`.devcontainer/`) otomatis memasang dependensi. Lalu di terminal:
+
+```bash
+# 1. Jalankan ETL: extract CSV -> transform -> load SQLite -> agregat bulanan
+PYTHONPATH=. python src/etl_pipeline.py
+
+# 2. Jalankan dashboard (port 8501 dibuka otomatis di tab PORTS)
+streamlit run dashboard/app.py --server.port 8501 --server.headless true
+```
+
+Full stack dengan Airflow (butuh mesin Codespaces 4-core atau lebih):
+
+```bash
+mkdir -p airflow/plugins && sudo chmod -R 777 airflow/logs
+docker compose up -d --build
+# Airflow UI: port 8080 (admin / admin) · Dashboard: port 8501
+```
 
 ## 📌 Deskripsi Proyek
 
@@ -12,8 +36,9 @@ Pipeline ini berjalan otomatis menggunakan DAG Airflow untuk melakukan proses:
 
 1. **Extract** — Membaca data CSV dari folder `raw_data/` (DKI Jakarta & KLHK)
 2. **Transform** — Membersihkan dan menstrukturkan data menggunakan modul agregasi
-3. **Load** — Menyimpan hasil ke database SQLite (`climate_data.sqlite`)
-4. **Visualisasi** — Dashboard Streamlit menampilkan insight data sampah secara interaktif
+3. **Load** — Menyimpan hasil ke database SQLite (`climate_data.sqlite`); baris lama per sumber data diganti, sehingga aman dijalankan ulang
+4. **Agregasi bulanan** — Membangun tabel `v_jakarta_trend_bulanan` (dan ekspor CSV) dari tabel fakta untuk dashboard
+5. **Visualisasi** — Dashboard Streamlit menampilkan insight data sampah secara interaktif
 
 ---
 
@@ -138,7 +163,13 @@ Pipeline terdiri dari 3 tahap:
 #### Load
 - Menyimpan ke SQLite: `data/climate_data.sqlite`
 - Tabel: `fact_sampah_harian`
-- Total data: ~1787 baris (105 Jakarta + 1682 KLHK)
+- Idempoten: baris dengan `sumber_data` yang sama dihapus dulu dalam satu transaksi, jadi menjalankan ETL berkali-kali tidak menggandakan data
+- Total data: 1.787 baris (105 Jakarta + 1.682 KLHK)
+
+#### Agregasi bulanan
+- `db/manager.py::build_monthly_trend()` merangkum data DKI Jakarta per bulan dan wilayah
+- Tabel: `v_jakarta_trend_bulanan` (105 baris) di `data/climate_data.sqlite`, plus ekspor `data/v_jakarta_trend_bulanan.csv`
+- Nama tabel diatur di `config.yaml` (`database.sqlite.trend_table`) dan dibaca oleh dashboard
 
 ### 3. **Database SQLite** 💾
 
@@ -164,6 +195,8 @@ Menampilkan visualisasi data sampah:
 - Trend bulanan
 - Perbandingan antar wilayah
 - Grafik interaktif menggunakan Plotly
+
+Dashboard membaca tabel `v_jakarta_trend_bulanan` yang dibangun ulang setiap ETL berjalan (cache 5 menit), sehingga hasil run Airflow terbaru langsung terlihat.
 
 **Dashboard URL**: `http://localhost:8501`
 
@@ -439,15 +472,15 @@ Beberapa ide untuk pengembangan:
 
 ## 📄 Lisensi
 
-Project ini dibuat untuk keperluan pembelajaran dan portfolio.
+Project ini dibuat untuk keperluan pembelajaran dan portfolio
 
 ---
 
 ## 👤 Author
 
-**Taqiyudin Miftah**
-- GitHub: [@TaqiyudinMiftah](https://github.com/TaqiyudinMiftah)
-- GitHub: [@Flax9](https://github.com/Flax9)
+**Tim**
+- Taqiyudin Miftah · [@TaqiyudinMiftah](https://github.com/TaqiyudinMiftah)
+- Ahsanul Furqon · [@Flax9](https://github.com/Flax9)
 
 ---
 
